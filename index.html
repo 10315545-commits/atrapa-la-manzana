@@ -1,143 +1,210 @@
-<!DOCTYPE html>
+¿<!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Atrapa la Manzana 🍎</title>
     <style>
-        /* --- ESTILOS CSS --- */
         body {
-            background-color: #1e272e;
+            background-color: #0f172a;
             color: white;
-            font-family: Arial, sans-serif;
+            font-family: sans-serif;
             display: flex;
             justify-content: center;
             align-items: center;
             height: 100vh;
             margin: 0;
+            overflow: hidden;
         }
-
-        .game-wrapper {
+        .game-container {
             text-align: center;
+            position: relative;
         }
-
-        .scoreboard {
-            font-size: 24px;
-            font-weight: bold;
+        .hud {
+            display: flex;
+            justify-content: space-between;
+            width: 400px;
             margin-bottom: 10px;
+            font-size: 20px;
+            font-weight: bold;
         }
-
         canvas {
-            background-color: #87CEEB; /* Color cielo azul */
-            border: 4px solid #fff;
-            border-radius: 8px;
-            box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+            background-color: #1e293b;
+            border: 4px solid #ef4444;
+            border-radius: 10px;
         }
-
-        .instructions {
-            margin-top: 10px;
-            color: #a4b0be;
+        #admin-panel {
+            display: none;
+            position: absolute;
+            top: 60px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #0f172a;
+            border: 2px solid #22c55e;
+            padding: 10px;
+            border-radius: 6px;
+            width: 260px;
         }
+        #admin-input {
+            width: 90%;
+            background: #000;
+            border: 1px solid #22c55e;
+            color: #22c55e;
+            padding: 5px;
+            text-align: center;
+            outline: none;
+        }
+        .controls { margin-top: 10px; color: #64748b; font-size: 14px; }
     </style>
 </head>
 <body>
 
-    <div class="game-wrapper">
-        <div class="scoreboard">Puntuación: <span id="score">0</span></div>
+    <div class="game-container">
+        <div class="hud">
+            <div style="color: #ef4444;">Manzanas: <span id="score">0</span></div>
+            <div style="color: #f43f5e;">Vidas: <span id="lives">❤️❤️❤️</span></div>
+        </div>
+        
         <canvas id="gameCanvas" width="400" height="500"></canvas>
-        <p class="instructions">Usa las flechas ⬅️ y ➡️ para mover la canasta</p>
+        
+        <!-- PANEL ADMIN -->
+        <div id="admin-panel">
+            <div style="color: #22c55e; font-size: 11px; margin-bottom: 4px; font-family: monospace;">CONSOLA ADMIN</div>
+            <input type="text" id="admin-input" placeholder="Comando..." autocomplete="off">
+        </div>
+
+        <div class="controls">
+            Mueve el mouse lateralmente | Tecla <strong>Punto (.)</strong> para Admin
+        </div>
     </div>
 
     <script>
-        // --- LÓGICA JAVASCRIPT ---
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
         const scoreEl = document.getElementById('score');
+        const livesEl = document.getElementById('lives');
+        const adminPanel = document.getElementById('admin-panel');
+        const adminInput = document.getElementById('admin-input');
 
         let score = 0;
+        let lives = 3;
+        let gameActive = true;
+        let godMode = false;
 
-        // Configuración de la Canasta
-        const basket = {
-            x: 175,
-            y: 450,
-            width: 60,
-            height: 20,
-            speed: 7
-        };
+        const basket = { x: 160, y: 450, width: 80, height: 15 };
+        const apple = { x: 200, y: -20, radius: 10, speed: 4 };
 
-        // Configuración de la Manzana
-        const apple = {
-            x: Math.random() * (canvas.width - 20) + 10,
-            y: 0,
-            radius: 10,
-            speed: 4
-        };
+        // Seguir al mouse de forma limpia
+        canvas.addEventListener('mousemove', (e) => {
+            if (!gameActive) return;
+            const rect = canvas.getBoundingClientRect();
+            basket.x = (e.clientX - rect.left) - basket.width / 2;
+            if (basket.x < 0) basket.x = 0;
+            if (basket.x > canvas.width - basket.width) basket.x = canvas.width - basket.width;
+        });
 
-        // Control del teclado
-        const keys = { Left: false, Right: false };
-
+        // Activar consola con el punto (.)
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'ArrowLeft') keys.Left = true;
-            if (e.key === 'ArrowRight') keys.Right = true;
+            if (e.key === '.') {
+                e.preventDefault();
+                if (adminPanel.style.display === 'block') {
+                    adminPanel.style.display = 'none';
+                    gameActive = true;
+                } else {
+                    adminPanel.style.display = 'block';
+                    adminInput.focus();
+                    gameActive = false;
+                }
+            }
         });
 
-        document.addEventListener('keyup', (e) => {
-            if (e.key === 'ArrowLeft') keys.Left = false;
-            if (e.key === 'ArrowRight') keys.Right = false;
+        // Ejecutar trucos del Admin
+        adminInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                const args = adminInput.value.trim().split(" ");
+                const cmd = args[0].toLowerCase();
+
+                if (cmd === "god") {
+                    godMode = !godMode;
+                    basket.width = godMode ? 140 : 80;
+                }
+                if (cmd === "score" && args[1]) {
+                    score = parseInt(args[1]) || 0;
+                    scoreEl.textContent = score;
+                }
+                if (cmd === "heal") {
+                    lives = 3;
+                    livesEl.textContent = '❤️❤️❤️';
+                }
+                if (cmd === "slow") {
+                    apple.speed = 1.5;
+                }
+                if (cmd === "size" && args[1]) {
+                    basket.width = parseInt(args[1]) || 80;
+                }
+
+                adminInput.value = "";
+                adminPanel.style.display = 'none';
+                gameActive = true;
+            }
         });
 
-        // Función para reiniciar la manzana arriba
         function resetApple() {
-            apple.x = Math.random() * (canvas.width - 20) + 10;
-            apple.y = 0;
-            apple.speed += 0.2; // Aumenta la dificultad
+            apple.x = Math.random() * (canvas.width - 30) + 15;
+            apple.y = -20;
+            apple.speed = 4 + (score * 0.15); // Aumenta la velocidad poco a poco
         }
 
-        // Bucle principal del juego
+        function resetGame() {
+            score = 0; lives = 3; godMode = false; basket.width = 80;
+            scoreEl.textContent = score;
+            livesEl.textContent = '❤️❤️❤️';
+            resetApple();
+        }
+
         function update() {
-            // 1. Mover canasta
-            if (keys.Left && basket.x > 0) basket.x -= basket.speed;
-            if (keys.Right && basket.x < canvas.width - basket.width) basket.x += basket.speed;
+            if (gameActive) {
+                apple.y += apple.speed;
 
-            // 2. Mover manzana
-            apple.y += apple.speed;
+                // Colisión con la canasta
+                if (apple.y + apple.radius >= basket.y && apple.x >= basket.x && apple.x <= basket.x + basket.width && apple.y - apple.radius <= basket.y + basket.height) {
+                    score++;
+                    scoreEl.textContent = score;
+                    resetApple();
+                }
 
-            // 3. Detectar colisión (Si la canasta atrapa la manzana)
-            if (apple.y + apple.radius >= basket.y && 
-                apple.x >= basket.x && 
-                apple.x <= basket.x + basket.width) {
-                score += 1;
-                scoreEl.textContent = score;
-                resetApple();
+                // Caída al vacío
+                if (apple.y - apple.radius > canvas.height) {
+                    if (!godMode) {
+                        lives--;
+                        livesEl.textContent = '❤️'.repeat(lives) + '🖤'.repeat(3 - lives);
+                    }
+                    if (lives <= 0) {
+                        alert(`Fin del juego. Puntuación: ${score}`);
+                        resetGame();
+                    } else {
+                        resetApple();
+                    }
+                }
             }
 
-            // 4. Si la manzana toca el suelo (Se pierde)
-            if (apple.y > canvas.height) {
-                alert(`¡Juego Terminado! Tu puntuación fue: ${score}`);
-                score = 0;
-                scoreEl.textContent = score;
-                apple.speed = 4; // Reinicia velocidad
-                resetApple();
-            }
+            // Dibujar escenario sin efectos pesados
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-            // 5. Dibujar elementos
-            ctx.clearRect(0, 0, canvas.width, canvas.height); // Limpiar pantalla
-
-            // Dibujar Canasta (Marrón)
-            ctx.fillStyle = '#8B4513';
+            // Canasta (Marrón o verde si eres inmortal)
+            ctx.fillStyle = godMode ? '#22c55e' : '#b45309';
             ctx.fillRect(basket.x, basket.y, basket.width, basket.height);
 
-            // Dibujar Manzana (Roja)
+            // Manzana (Círculo rojo simple)
+            ctx.fillStyle = '#ef4444';
             ctx.beginPath();
             ctx.arc(apple.x, apple.y, apple.radius, 0, Math.PI * 2);
-            ctx.fillStyle = '#ff4757';
             ctx.fill();
-            ctx.closePath();
 
             requestAnimationFrame(update);
         }
 
-        // Iniciar el juego
+        resetApple();
         update();
     </script>
 </body>
