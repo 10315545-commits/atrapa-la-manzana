@@ -3,194 +3,142 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Atrapa las Manzanas</title>
+    <title>Atrapa la Manzana 🍎</title>
     <style>
+        /* --- ESTILOS CSS --- */
         body {
-            margin: 0;
-            background: #222;
+            background-color: #1e272e;
+            color: white;
             font-family: Arial, sans-serif;
             display: flex;
             justify-content: center;
             align-items: center;
             height: 100vh;
-            overflow: hidden;
-            color: white;
+            margin: 0;
         }
-        #gameContainer {
+
+        .game-wrapper {
             text-align: center;
         }
+
+        .scoreboard {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
         canvas {
-            background: linear-gradient(#87CEEB, #E0F6FF);
+            background-color: #87CEEB; /* Color cielo azul */
             border: 4px solid #fff;
             border-radius: 8px;
-            display: block;
             box-shadow: 0 10px 20px rgba(0,0,0,0.5);
         }
-        .info {
-            font-size: 20px;
-            margin-bottom: 10px;
-            font-weight: bold;
+
+        .instructions {
+            margin-top: 10px;
+            color: #a4b0be;
         }
     </style>
 </head>
 <body>
 
-<div id="gameContainer">
-    <div class="info">Puntos: <span id="score">0</span> | Vidas: <span id="lives">3</span></div>
-    <canvas id="gameCanvas" width="400" height="500"></canvas>
-</div>
+    <div class="game-wrapper">
+        <div class="scoreboard">Puntuación: <span id="score">0</span></div>
+        <canvas id="gameCanvas" width="400" height="500"></canvas>
+        <p class="instructions">Usa las flechas ⬅️ y ➡️ para mover la canasta</p>
+    </div>
 
-<script>
-    const canvas = document.getElementById("gameCanvas");
-    const ctx = canvas.getContext("2d");
-    const scoreDisplay = document.getElementById("score");
-    const livesDisplay = document.getElementById("lives");
+    <script>
+        // --- LÓGICA JAVASCRIPT ---
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreEl = document.getElementById('score');
 
-    // Configuración del juego
-    let score = 0;
-    let lives = 3;
-    let gameOver = false;
+        let score = 0;
 
-    // Propiedades de la canasta (Jugador)
-    const basket = {
-        x: 160,
-        y: 450,
-        width: 80,
-        height: 20,
-        speed: 7
-    };
+        // Configuración de la Canasta
+        const basket = {
+            x: 175,
+            y: 450,
+            width: 60,
+            height: 20,
+            speed: 7
+        };
 
-    // Propiedades de la manzana
-    const apple = {
-        x: Math.random() * (canvas.width - 20) + 10,
-        y: 0,
-        radius: 12,
-        speed: 4
-    };
+        // Configuración de la Manzana
+        const apple = {
+            x: Math.random() * (canvas.width - 20) + 10,
+            y: 0,
+            radius: 10,
+            speed: 4
+        };
 
-    // Control por teclado
-    const keys = { Left: false, Right: false };
+        // Control del teclado
+        const keys = { Left: false, Right: false };
 
-    document.addEventListener("keydown", (e) => {
-        if (e.key === "ArrowLeft" || e.key === "a") keys.Left = true;
-        if (e.key === "ArrowRight" || e.key === "d") keys.Right = true;
-        if (gameOver && e.key === " ") restartGame();
-    });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft') keys.Left = true;
+            if (e.key === 'ArrowRight') keys.Right = true;
+        });
 
-    document.addEventListener("keyup", (e) => {
-        if (e.key === "ArrowLeft" || e.key === "a") keys.Left = false;
-        if (e.key === "ArrowRight" || e.key === "d") keys.Right = false;
-    });
+        document.addEventListener('keyup', (e) => {
+            if (e.key === 'ArrowLeft') keys.Left = false;
+            if (e.key === 'ArrowRight') keys.Right = false;
+        });
 
-    // Control táctil o mouse (opcional para jugar arrastrando)
-    canvas.addEventListener("mousemove", (e) => {
-        const rect = canvas.getBoundingClientRect();
-        const root = document.documentElement;
-        const mouseX = e.clientX - rect.left - root.scrollLeft;
-        if (!gameOver) {
-            basket.x = mouseX - basket.width / 2;
-        }
-    });
-
-    function update() {
-        if (gameOver) return;
-
-        // Mover canasta con teclado
-        if (keys.Left && basket.x > 0) basket.x -= basket.speed;
-        if (keys.Right && basket.x < canvas.width - basket.width) basket.x += basket.speed;
-
-        // Límites de la canasta
-        if (basket.x < 0) basket.x = 0;
-        if (basket.x > canvas.width - basket.width) basket.x = canvas.width - basket.width;
-
-        // Mover manzana hacia abajo
-        apple.y += apple.speed;
-
-        // Detectar colisión con la canasta
-        if (apple.y + apple.radius >= basket.y && 
-            apple.x >= basket.x && 
-            apple.x <= basket.x + basket.width) {
-            
-            score += 10;
-            scoreDisplay.textContent = score;
-            resetApple();
-            // Aumentar velocidad gradualmente cada 50 puntos
-            if (score % 50 === 0) apple.speed += 0.8;
+        // Función para reiniciar la manzana arriba
+        function resetApple() {
+            apple.x = Math.random() * (canvas.width - 20) + 10;
+            apple.y = 0;
+            apple.speed += 0.2; // Aumenta la dificultad
         }
 
-        // Si la manzana cae al suelo
-        if (apple.y - apple.radius > canvas.height) {
-            lives--;
-            livesDisplay.textContent = lives;
-            if (lives <= 0) {
-                gameOver = true;
-            } else {
+        // Bucle principal del juego
+        function update() {
+            // 1. Mover canasta
+            if (keys.Left && basket.x > 0) basket.x -= basket.speed;
+            if (keys.Right && basket.x < canvas.width - basket.width) basket.x += basket.speed;
+
+            // 2. Mover manzana
+            apple.y += apple.speed;
+
+            // 3. Detectar colisión (Si la canasta atrapa la manzana)
+            if (apple.y + apple.radius >= basket.y && 
+                apple.x >= basket.x && 
+                apple.x <= basket.x + basket.width) {
+                score += 1;
+                scoreEl.textContent = score;
                 resetApple();
             }
+
+            // 4. Si la manzana toca el suelo (Se pierde)
+            if (apple.y > canvas.height) {
+                alert(`¡Juego Terminado! Tu puntuación fue: ${score}`);
+                score = 0;
+                scoreEl.textContent = score;
+                apple.speed = 4; // Reinicia velocidad
+                resetApple();
+            }
+
+            // 5. Dibujar elementos
+            ctx.clearRect(0, 0, canvas.width, canvas.height); // Limpiar pantalla
+
+            // Dibujar Canasta (Marrón)
+            ctx.fillStyle = '#8B4513';
+            ctx.fillRect(basket.x, basket.y, basket.width, basket.height);
+
+            // Dibujar Manzana (Roja)
+            ctx.beginPath();
+            ctx.arc(apple.x, apple.y, apple.radius, 0, Math.PI * 2);
+            ctx.fillStyle = '#ff4757';
+            ctx.fill();
+            ctx.closePath();
+
+            requestAnimationFrame(update);
         }
-    }
 
-    function resetApple() {
-        apple.x = Math.random() * (canvas.width - 20) + 10;
-        apple.y = 0;
-    }
-
-    function draw() {
-        // Limpiar lienzo
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-        // Dibujar canasta (Marrón)
-        ctx.fillStyle = "#8B4513";
-        ctx.fillRect(basket.x, basket.y, basket.width, basket.height, 10);
-        ctx.fillStyle = "#A0522D";
-        ctx.fillRect(basket.x + 5, basket.y + 4, basket.width - 10, 4); // Detalle visual
-
-        // Dibujar manzana (Roja)
-        ctx.beginPath();
-        ctx.arc(apple.x, apple.y, apple.radius, 0, Math.PI * 2);
-        ctx.fillStyle = "#FF0000";
-        ctx.fill();
-        ctx.closePath();
-
-        // Detalle de la manzana (tallo verde)
-        ctx.fillStyle = "#00FF00";
-        ctx.fillRect(apple.x - 2, apple.y - apple.radius - 2, 4, 5);
-
-        // Pantalla de Game Over
-        if (gameOver) {
-            ctx.fillStyle = "rgba(0, 0, 0, 0.75)";
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-            ctx.fillStyle = "white";
-            ctx.font = "30px Arial";
-            ctx.textAlign = "center";
-            ctx.fillText("¡JUEGO TERMINADO!", canvas.width / 2, canvas.height / 2 - 20);
-            
-            ctx.font = "18px Arial";
-            ctx.fillText(`Puntuación final: ${score}`, canvas.width / 2, canvas.height / 2 + 20);
-            ctx.fillText("Presiona ESPACIO para reiniciar", canvas.width / 2, canvas.height / 2 + 60);
-        }
-    }
-
-    function restartGame() {
-        score = 0;
-        lives = 3;
-        apple.speed = 4;
-        gameOver = false;
-        scoreDisplay.textContent = score;
-        livesDisplay.textContent = lives;
-        resetApple();
-    }
-
-    function gameLoop() {
+        // Iniciar el juego
         update();
-        draw();
-        requestAnimationFrame(gameLoop);
-    }
-
-    // Iniciar bucle del juego
-    gameLoop();
-</script>
-
+    </script>
 </body>
 </html>
